@@ -12,4 +12,8 @@ Run Docker from the repository root. The build downloads both models and include
 docker build --platform linux/amd64 -f runpod/Dockerfile --target demo -t chorus-desk-demo:0.4.0 .
 ```
 
-[Bundled model notices](runpod/THIRD_PARTY_NOTICES.md) · [Standalone Cohere Transcribe 2 worker](https://github.com/kodxana/cohere-transcribe-2-worker)
+[Standalone Cohere Transcribe 2 worker](https://github.com/kodxana/cohere-transcribe-2-worker)
+
+## License
+
+The source code is available under the MIT License. [MIT License](LICENSE) · [Bundled model notices](runpod/THIRD_PARTY_NOTICES.md)
