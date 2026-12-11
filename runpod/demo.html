@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chorus Desk</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 16px/1.5 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+      --canvas: #141619;
+      --panel: #1c1f23;
+      --line: #2e3238;
+      --track: #41454c;
+      --text: #f5f2ed;
+      --muted: #a5abb2;
+      --accent: #ffb973;
+      --ink: #1c160f;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--canvas); color: var(--text); }
+    button, summary, input { font: inherit; }
+    button, summary {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 36px; border: 1px solid var(--line); border-radius: 8px;
+      padding: 6px 13px; white-space: nowrap; cursor: pointer;
+      background: #25282d; color: var(--text); font-size: .82rem; font-weight: 650;
+    }
+    button:hover, summary:hover { filter: brightness(1.13); }
+    button:disabled { opacity: .46; cursor: wait; }
+    .primary { background: var(--accent); color: var(--ink); border-color: var(--accent); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    a { color: var(--accent); text-underline-offset: .2em; }
+
+    .chrome {
+      height: 44px; display: flex; align-items: center; gap: 9px;
+      padding-inline: 18px; border-bottom: 1px solid var(--line);
+      background: #1b1d21; font-size: .82rem; font-weight: 650;
+    }
+    .app-icon {
+      display: flex; align-items: center; justify-content: center; gap: 2px;
+      width: 23px; height: 23px; background: var(--accent); border-radius: 6px;
+    }
+    .app-icon i { width: 2px; height: 7px; border-radius: 1px; background: var(--ink); }
+    .app-icon i:nth-child(2) { height: 13px; }
+    .app-icon i:last-child { height: 9px; }
+
+    main {
+      width: min(100%, 88rem); min-height: calc(100dvh - 44px); margin: auto;
+      display: flex; flex-direction: column; padding: 22px 30px;
+    }
+    .toolbar { min-height: 44px; display: flex; align-items: center; gap: 8px; margin-bottom: 17px; }
+    #track-title {
+      flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis;
+      white-space: nowrap; font-size: clamp(1.2rem, 3vw, 1.82rem); font-weight: 650;
+    }
+    details { position: relative; }
+    summary { list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    .exports {
+      position: absolute; z-index: 3; right: 0; top: calc(100% + 6px);
+      min-width: 12rem; padding: 6px; border: 1px solid var(--line); border-radius: 8px;
+      background: var(--panel); box-shadow: 0 8px 26px #0006;
+    }
+    .exports a { display: block; padding: 6px 9px; font-size: .82rem; }
+
+    .stage {
+      flex: 1; display: grid; align-items: center; container-type: inline-size;
+      position: relative; isolation: isolate; overflow: hidden;
+      min-height: 19rem; padding: 22px 28px; border: 1px solid var(--line); border-radius: 14px;
+      background: radial-gradient(ellipse at 50% 35%, #22262c, #191c20 100%);
+    }
+    .stage.dragging { border-color: var(--accent); }
+    .stage::before, #spectrum { position: absolute; z-index: -1; pointer-events: none; }
+    .stage::before {
+      content: ""; inset: 0;
+      background: radial-gradient(ellipse at 50% 105%, #b66b434d, transparent 70%),
+                  radial-gradient(ellipse at 100% 0%, #55558045, transparent 70%);
+      opacity: var(--music-glow, 0); transition: opacity 180ms ease-out;
+    }
+    #spectrum {
+      inset-inline: 0; bottom: 12px; margin-inline: auto;
+      width: min(86%, 34rem); height: clamp(24px, 6dvh, 48px);
+      display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: clamp(2px, .55vw, 7px);
+    }
+    #spectrum span {
+      border-radius: 4px; background: linear-gradient(#ffb97392, #b66b4340);
+      transform: scaleY(var(--energy, 0)); transform-origin: bottom;
+      transition: transform 95ms ease-out;
+    }
+    .empty, .work { text-align: center; }
+    .empty h2 { margin: 0; font-size: clamp(1.85rem, 5vw, 2.44rem); font-weight: 650; }
+    .empty p, #status { margin: 8px 0 0; font-size: .87rem; color: var(--muted); }
+    .work { width: min(100%, 440px); margin: auto; }
+    .work h2 { margin: 0; font-size: 1.55rem; font-weight: 650; overflow-wrap: anywhere; }
+    #status.error { color: #ffc2ac; }
+    progress { display: block; width: 100%; height: 6px; margin-top: 20px; accent-color: var(--accent); }
+
+    .lyrics {
+      --current-size: clamp(1.75rem, 5.55cqi, 3.1875rem);
+      width: min(100%, 1240px); margin: auto; padding-inline: min(4vw, 28px);
+      text-align: left; overflow-wrap: break-word;
+    }
+    .lyrics p { margin: 0; }
+    .lyrics #previous { min-height: 34px; margin-bottom: 20px; color: #8b939a; font-size: calc(.53 * var(--current-size)); font-weight: 500; }
+    .lyrics #line { color: var(--text); font-size: var(--current-size); line-height: 1.2; font-weight: 700; }
+    .lyrics #next { min-height: 39px; margin-top: 23px; color: #bac0ca; font-size: calc(.61 * var(--current-size)); font-weight: 650; }
+    .word[data-active] {
+      position: relative; top: calc(-.05em * var(--emphasis));
+      background: linear-gradient(105deg, var(--accent) calc(var(--sweep) - 16%),
+                  #ffddb6 var(--sweep), var(--text) calc(var(--sweep) + 16%));
+      background-clip: text; color: transparent;
+    }
+    .word[data-complete] { color: var(--accent); }
+    #dots { display: flex; align-items: center; gap: 12px; height: calc(var(--current-size) * 1.2); padding-left: 2px; }
+    #dots span { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); opacity: .27; transform: scale(.88); }
+
+    .transport {
+      margin-top: 12px; padding: 10px 17px 12px;
+      border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
+    }
+    .seek-row, .controls { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+    .seek-row { grid-template-columns: minmax(2.8rem, auto) minmax(0, 1fr) minmax(2.8rem, auto); margin-bottom: 6px; }
+    time { color: var(--muted); font: .75rem Consolas, monospace; }
+    #total { text-align: right; }
+    input[type="range"] {
+      width: 100%; min-width: 0; height: 20px; margin: 0; cursor: pointer; appearance: none; background: transparent;
+      --fill: 0%;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--accent) var(--fill), var(--track) var(--fill));
+    }
+    input[type="range"]::-moz-range-track {
+      height: 4px; border-radius: 4px; background: linear-gradient(to right, var(--accent) var(--fill), var(--track) var(--fill));
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none; width: 11px; height: 11px; margin-top: -3.5px; border: 0; border-radius: 50%; background: var(--text);
+    }
+    input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 50%; background: var(--text); }
+
+    .vocal-control { justify-self: start; }
+    .vocal-control summary { gap: 7px; }
+    .vocal-control output { color: var(--accent); font-variant-numeric: tabular-nums; }
+    .vocal-popover {
+      position: absolute; z-index: 2; left: 0; bottom: calc(100% + 9px);
+      display: grid; justify-items: center; gap: 10px; min-width: 6.2rem; padding: 12px 10px;
+      border: 1px solid var(--line); border-radius: 12px; background: #25282d; box-shadow: 0 10px 30px #0007;
+    }
+    .vocal-popover span { font-size: .73rem; color: var(--muted); }
+    #vocals {
+      writing-mode: vertical-lr; direction: rtl; width: 34px; height: 116px;
+      border-radius: 9px; background: linear-gradient(to top, var(--accent) var(--fill), var(--track) var(--fill));
+    }
+    #vocals::-webkit-slider-runnable-track { width: 34px; height: 116px; background: transparent; }
+    #vocals::-moz-range-track { width: 34px; height: 116px; background: transparent; }
+    #vocals::-webkit-slider-thumb { width: 24px; height: 4px; margin: 0 auto; border-radius: 2px; }
+    #vocals::-moz-range-thumb { width: 24px; height: 4px; border-radius: 2px; }
+    #play { width: 48px; height: 38px; padding: 0; }
+    #play::before {
+      content: ""; height: 0; width: 0; border: 7px solid transparent;
+      border-left: 11px solid currentColor; border-right: 0; margin-left: 2px;
+    }
+    #play[data-playing="true"]::before {
+      width: 5px; height: 14px; border: solid currentColor; border-width: 0 4px; margin: 0;
+    }
+    .volume { justify-self: end; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .78rem; }
+    #volume { width: 94px; }
+
+    @media (max-width: 37rem) {
+      main { padding: 14px 12px; }
+      .stage { padding: 15px 12px; }
+      .lyrics { padding-inline: 6px; }
+      .transport { padding-inline: 10px; }
+      #volume { width: clamp(38px, 13vw, 68px); }
+      .volume { gap: 5px; }
+    }
+    @media (forced-colors: active) {
+      .word { color: CanvasText; }
+      .word[data-active], .word[data-complete] { background: none; color: LinkText; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .word[data-active] { top: auto; }
+    }
+    @media (prefers-reduced-motion: reduce), (forced-colors: active) {
+      .stage::before, #spectrum { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="chrome"><span class="app-icon" aria-hidden="true"><i></i><i></i><i></i></span>Chorus Desk</header>
+  <main>
+    <div class="toolbar">
+      <h1 id="track-title"></h1>
+      <input id="track" type="file" accept=".mp3,.wav,.flac,.ogg,.m4a,.aac,.webm" hidden>
+      <button id="open" type="button">Open song</button>
+      <details id="export" hidden>
+        <summary class="primary">Export</summary>
+        <div class="exports">
+          <a id="backing" download="instrumental.mp3">Download instrumental</a>
+          <a id="lyrics-download" download="lyrics.json">Download timed lyrics</a>
+        </div>
+      </details>
+    </div>
+
+    <section class="stage" aria-label="Karaoke stage">
+      <div id="spectrum" aria-hidden="true"></div>
+      <div id="empty" class="empty">
+        <h2>Drop a song here</h2>
+        <p>MP3, WAV, FLAC, M4A, OGG, AAC or WebM</p>
+      </div>
+      <div id="work" class="work" hidden>
+        <h2 id="work-title">Preparing song</h2>
+        <p id="status" role="status"></p>
+        <progress id="preparation" aria-label="Song preparation progress"></progress>
+      </div>
+      <div id="lyrics-panel" class="lyrics" hidden>
+        <p id="previous"></p>
+        <p id="line"></p>
+        <div id="dots" aria-label="Instrumental break" hidden><span></span><span></span><span></span></div>
+        <p id="next"></p>
+      </div>
+    </section>
+
+    <section id="transport" class="transport" aria-label="Playback controls" hidden>
+      <audio id="instrumental" preload="auto"></audio>
+      <audio id="original" preload="auto"></audio>
+      <div class="seek-row">
+        <time id="elapsed">0:00</time>
+        <input id="seek" type="range" min="0" max="1" value="0" step="0.01" aria-label="Playback position">
+        <time id="total">0:00</time>
+      </div>
+      <div class="controls">
+        <details class="vocal-control">
+          <summary>Vocals <output for="vocals" id="vocal-value">0%</output></summary>
+          <div class="vocal-popover">
+            <span>Original mix</span>
+            <input id="vocals" type="range" min="0" max="100" value="0" aria-label="Vocal level">
+            <span>Instrumental</span>
+          </div>
+        </details>
+        <button id="play" class="primary" type="button" aria-label="Play"></button>
+        <label class="volume" for="volume">Volume <input id="volume" type="range" min="0" max="100" value="75" aria-label="Volume"></label>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="./player.mjs"></script>
+</body>
+</html>

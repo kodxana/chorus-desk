@@ -1,0 +1,12 @@
+**
+!backend/
+!backend/requirements.txt
+!backend/worker.py
+!backend/gpu_alignment.py
+!runpod/
+!runpod/processing.py
+!runpod/demo.py
+!runpod/demo.html
+!runpod/lyrics.mjs
+!runpod/player.mjs
+!runpod/THIRD_PARTY_NOTICES.md
